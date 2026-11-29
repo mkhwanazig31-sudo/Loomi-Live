@@ -4,7 +4,7 @@
 export const dynamic = "force-dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { db, auth } from "../lib/firebase";
-import { collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDocs, where, runTransaction, increment } from "firebase/firestore";
+import { collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, getDocs, where, runTransaction, increment } from "firebase/firestore";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 
 const TURN_URL = process.env.NEXT_PUBLIC_TURN_URL || "";
@@ -668,3 +668,5 @@ const handleDmFile = (e: any) => { const f = e.target.files?.[0]; if (!f) return
   </div>
  );
 }
+
+  
