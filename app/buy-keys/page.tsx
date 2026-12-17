@@ -23,7 +23,7 @@ export default function BuyKeys(){
       callback: (res:any)=>{
         const current = parseInt(localStorage.getItem("loomi_keys")||"0");
         localStorage.setItem("loomi_keys", String(current+keys));
-        alert(`✅ Added ${keys} Keys! Ref: ${res.reference}`);
+        alert(`Added ${keys} Keys. Ref: ${res.reference}`);
         window.location.href="/";
       },
       onClose: ()=>{}
@@ -31,17 +31,17 @@ export default function BuyKeys(){
   };
 
   return(
-    <div className="min-h-screen bg-black text-white max-w-[430px] mx-auto p-6">
+    <div className="min-h-screen bg-black text-white max-w- mx-auto p-6">
       <h1 className="text-2xl font-bold">Get Loomi Keys 🔑</h1>
-      <p className="text-zinc-400 text-sm mt-1">Unlock Mansion VIP & Premium Stickers</p>
+      <p className="text-zinc-400 text-sm mt-1">Unlock VIP and Premium Stickers</p>
       <div className="mt-6 space-y-3">
         <button onClick={()=>pay(100,100)} className="w-full bg-zinc-900 p-4 rounded-xl flex justify-between border border-zinc-800"><span>100 Keys</span><b>R100</b></button>
-        <button onClick={()=>pay(320,280)} className="w-full bg-white text-black p-4 rounded-xl flex justify-between font-bold border-2 border-yellow-400"><span>320 Keys +20 Bonus 🔥 Most Popular</span><b>R280</b></button>
-        <button onClick={()=>pay(1100,900)} className="w-full bg-zinc-900 p-4 rounded-xl flex justify-between border border-zinc-800"><span>1100 Keys +100 Bonus</span><b>R900</b></button>
+        <button onClick={()=>pay(320,280)} className="w-full bg-white text-black p-4 rounded-xl flex justify-between font-bold border-2 border-yellow-400"><span>320 Keys, Most Popular</span><b>R280</b></button>
+        <button onClick={()=>pay(1100,900)} className="w-full bg-zinc-900 p-4 rounded-xl flex justify-between border border-zinc-800"><span>1100 Keys</span><b>R900</b></button>
       </div>
-      <p className="text-center text-xs mt-4">{ready ? "✅ Paystack ready - Card, EFT, Scan to Pay" : "Loading..."}</p>
-      <p className="text-[11px] text-zinc-500 mt-6 text-center">Secure via Paystack • Virtual Loomi Keys</p>
-      <button onClick={()=>window.location.href="/"} className="w-full mt-8 text-sm text-zinc-400 underline">← Back to Live</button>
+      <p className="text-center text-xs mt-4">{ready ? "Paystack ready, Card, EFT, Scan to Pay" : "Loading..."}</p>
+      <p className="text- text-zinc-500 mt-6 text-center">Secure via Paystack, Virtual Loomi Keys</p>
+      <button onClick={()=>window.location.href="/"} className="w-full mt-8 text-sm text-zinc-400 underline">Back to Live</button>
     </div>
   )
 }
