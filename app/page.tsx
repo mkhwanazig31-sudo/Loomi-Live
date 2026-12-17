@@ -1,5 +1,3 @@
-// DEV BRANCH - LOOMI LIVE CLEAN FOR EVERYBODY
-// Paste into: app/page.tsx
 "use client";
 export const dynamic = "force-dynamic";
 import { useEffect, useRef, useState } from "react";
