@@ -14,7 +14,7 @@ except:
     print("No page.tsx found")
     code = ""
 
-prompt = "You are a Next.js fixer. Fix all build errors in this page.tsx. Return ONLY full fixed code, no explanation, no markdown, no backticks. Keep it working, keep age gate, login, feed, dashboard. Code: " + code[:8000]
+prompt = "You are a Next.js fixer. Fix all build errors in this page.tsx. Return ONLY full fixed code, no explanation, no markdown, no backticks. Keep it working. Keep pre-register, countdown, login, feed, dashboard. App is Live For Everyone. Do NOT add 18+, age gate, adult, virtual only, or spam words. Code: " + code[:8000]
 
 data = {
     "model": "llama-3.1-8b-instant",
