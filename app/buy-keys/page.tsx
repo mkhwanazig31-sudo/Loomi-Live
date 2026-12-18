@@ -1,47 +1,156 @@
+// DEV BRANCH - LOOMI LIVE CLEAN FOR EVERYBODY
+// Paste into: app/buy-keys/page.tsx
 "use client";
+export const dynamic = "force-dynamic";
+
 import { useEffect, useState } from "react";
-declare global { interface Window { PaystackPop: any } }
+import Link from "next/link";
+import { onAuthStateChanged } from "firebase/auth";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { auth, db } from "../../lib/firebase";
 
-export default function BuyKeys(){
-  const [ready, setReady] = useState(false);
-  useEffect(()=>{
-    const s=document.createElement("script");
-    s.src="https://js.paystack.co/v1/inline.js";
-    s.onload=()=>setReady(true);
-    document.body.appendChild(s);
-  },[]);
+const PACKS = [
+  { coins: 100, price: 100, tag: "Starter" },
+  { coins: 320, price: 280, tag: "Popular" },
+  { coins: 1100, price: 900, tag: "Best value" },
+];
 
-  const pay = (keys:number, rand:number)=>{
-    if(!ready) return alert("Loading...");
-    const handler = window.PaystackPop.setup({
-      key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
-      email: `user${Date.now()}@loomilive.com`,
-      amount: rand*100,
-      currency: "ZAR",
-      ref: `LOOMI-${Date.now()}`,
-      metadata: { custom_fields: [{ display_name: "Loomi Keys", variable_name: "loomi_keys", value: `${keys}` }] },
-      callback: (res:any)=>{
-        const current = parseInt(localStorage.getItem("loomi_keys")||"0");
-        localStorage.setItem("loomi_keys", String(current+keys));
-        alert(`✅ Added ${keys} Keys! Ref: ${res.reference}`);
-        window.location.href="/";
-      },
-      onClose: ()=>{}
-    }); handler.openIframe();
+export default function BuyKeysPage() {
+  const [user, setUser] = useState<any>(null);
+  const [username, setUsername] = useState("");
+  const [keys, setKeys] = useState(0);
+  const [selected, setSelected] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [buying, setBuying] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, async (u) => {
+      setUser(u);
+      setLoading(false);
+      if (!u) return;
+      try {
+        const snap = await getDocs(
+          query(collection(db, "loomi_users"), where("uid", "==", u.uid))
+        );
+        if (!snap.empty) {
+          const data: any = snap.docs[0].data();
+          setUsername(data.username || "");
+          setKeys(data.keys || 0);
+        }
+      } catch {}
+    });
+  }, []);
+
+  const buy = async () => {
+    setError("");
+    if (!user) return setError("Log in first");
+    if (!username) return setError("Username not loaded yet. Refresh and try again.");
+    if (buying) return;
+
+    const pack = PACKS[selected];
+    setBuying(true);
+    try {
+      const res = await fetch("/api/paystack/initialize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email,
+          username,
+          coins: pack.coins,
+          amount: pack.price,
+          amountZar: pack.price,
+          currency: "ZAR",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const url =
+        data.authorization_url ||
+        data.authorizationUrl ||
+        data.data?.authorization_url ||
+        data.url;
+      if (!res.ok || !url) {
+        throw new Error(data.error || data.message || "Payment could not start");
+      }
+      window.location.href = url;
+    } catch (e: any) {
+      setError(e.message || "Payment could not start");
+      setBuying(false);
+    }
   };
 
-  return(
-    <div className="min-h-screen bg-black text-white max-w-[430px] mx-auto p-6">
-      <h1 className="text-2xl font-bold">Get Loomi Keys 🔑</h1>
-      <p className="text-zinc-400 text-sm mt-1">Unlock Mansion VIP & Premium Stickers</p>
-      <div className="mt-6 space-y-3">
-        <button onClick={()=>pay(100,100)} className="w-full bg-zinc-900 p-4 rounded-xl flex justify-between border border-zinc-800"><span>100 Keys</span><b>R100</b></button>
-        <button onClick={()=>pay(320,280)} className="w-full bg-white text-black p-4 rounded-xl flex justify-between font-bold border-2 border-yellow-400"><span>320 Keys +20 Bonus 🔥 Most Popular</span><b>R280</b></button>
-        <button onClick={()=>pay(1100,900)} className="w-full bg-zinc-900 p-4 rounded-xl flex justify-between border border-zinc-800"><span>1100 Keys +100 Bonus</span><b>R900</b></button>
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0A0A0E] text-white flex items-center justify-center">
+        Loading...
       </div>
-      <p className="text-center text-xs mt-4">{ready ? "✅ Paystack ready - Card, EFT, Scan to Pay" : "Loading..."}</p>
-      <p className="text-[11px] text-zinc-500 mt-6 text-center">Secure via Paystack • Virtual Loomi Keys</p>
-      <button onClick={()=>window.location.href="/"} className="w-full mt-8 text-sm text-zinc-400 underline">← Back to Live</button>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0E] text-white max-w-[430px] mx-auto p-4 space-y-4">
+      <div className="flex items-center gap-3">
+        <Link href="/" className="text-2xl">←</Link>
+        <div>
+          <p className="text-[10px] tracking-[0.25em] text-[#E8C469] font-bold">
+            LOOMI LIVE
+          </p>
+          <h1 className="text-xl font-black">Buy Keys</h1>
+        </div>
+      </div>
+
+      {!user ? (
+        <div className="bg-[#16161D] border border-white/10 rounded-3xl p-5 text-center space-y-3">
+          <p className="text-sm text-white/70">Log in first so keys go to your account.</p>
+          <Link href="/" className="block bg-[#E8C469] text-black py-3 rounded-full font-bold text-sm">
+            Go to Login
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="bg-gradient-to-r from-[#E8C469] to-orange-400 text-black rounded-3xl p-5">
+            <p className="text-xs font-bold">@{username || "loading"}</p>
+            <p className="text-4xl font-black mt-1">{keys} 🪙</p>
+            <p className="text-[11px] font-bold opacity-70">Current balance</p>
+          </div>
+
+          <div className="space-y-3">
+            {PACKS.map((pack, i) => (
+              <button
+                key={pack.coins}
+                onClick={() => setSelected(i)}
+                className={`w-full rounded-3xl p-4 flex items-center justify-between border text-left ${
+                  selected === i
+                    ? "bg-[#E8C469] text-black border-[#E8C469]"
+                    : "bg-[#16161D] border-white/10"
+                }`}
+              >
+                <span>
+                  <span className="block text-[10px] font-black tracking-widest uppercase opacity-70">
+                    {pack.tag}
+                  </span>
+                  <span className="block text-2xl font-black">{pack.coins} Keys</span>
+                </span>
+                <span className="text-xl font-black">R{pack.price}</span>
+              </button>
+            ))}
+          </div>
+
+          {error && <p className="text-red-400 text-xs text-center">{error}</p>}
+
+          <button
+            onClick={buy}
+            disabled={buying}
+            className="w-full bg-[#E8C469] text-black py-4 rounded-full font-black disabled:opacity-50"
+          >
+            {buying ? "Opening Paystack..." : `Pay R${PACKS[selected].price} with Paystack`}
+          </button>
+
+          <p className="text-[11px] text-white/40 text-center">
+            Keys are for gifts, VIP and in-app features. Payment is secure via Paystack.
+          </p>
+        </>
+      )}
     </div>
-  )
+  );
 }
