@@ -92,7 +92,7 @@ export default function MainPreRegister() {
         {done ? (
           <div className="bg-white text-black rounded-2xl p-4 text-center space-y-2">
             <p className="text-[28px]">🎉</p>
-            <p className="font-bold">You&apos;re pre-registered, {name}!</p>
+            <p className="font-bold">re pre-registered, {name}!</p>
             <p className="text-xs text-black/60">We&apos;ll email you the release link at {email}. First 30 creators get in Friday 8pm.</p>
           </div>
         ) : (
