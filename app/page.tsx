@@ -107,7 +107,7 @@ export default function MainPreRegister() {
             </div>
             <label className="flex gap-2 items-center text-xs"><input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="w-4 h-4 accent-white" /> Email me updates + release link</label>
             {error && <p className="text-xs text-center bg-red-500/80 rounded-xl py-2 px-3">{error}</p>}
-            <button onClick={submit} disabled={busy} className="w-full bg-white text-black py-4 rounded-full font-black text-sm">{busy ? "Saving..." : "Pre-Register — I&apos;m In 🚀"}</button>
+            <button onClick={submit} disabled={busy} className="w-full bg-white text-black py-4 rounded-full font-black text-sm">{busy ? "Saving..." : "Pre-Register — signIn 🚀"}</button>
             <p className="text-[11px] text-white/60 text-center">Virtual only • No meetups • Just the launch link</p>
           </div>
         )}
