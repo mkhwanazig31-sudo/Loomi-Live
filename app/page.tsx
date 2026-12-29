@@ -80,7 +80,7 @@ export default function MainPreRegister() {
           <div className="w-[88px] h-[88px] rounded-[28px] bg-white shadow-[0_15px_40px_rgba(0,0,0,0.3)] flex items-center justify-center text-[52px]">🐼</div>
           <p className="text-[11px] tracking-[0.3em] text-white/80 font-bold">WELCOME TO</p>
           <h1 className="text-[34px] leading-none font-black text-center drop-shadow-[0_4px_12px_rgba(0,0,0,0.3)]">Loomi Live <span className="inline-block w-3 h-3 bg-red-500 rounded-full align-middle"></span></h1>
-          <p className="text-[12px] text-white/80 text-center">SA&apos;s 18+ Live App • Go Live • Get Paid • Virtual Only</p>
+          <p className="text-[12px] text-white/80 text-center">Live for everyone • Go Live • Get Paid • Virtual Only</p>
         </div>
 
         <div className="bg-black/30 rounded-2xl p-3 text-center">
@@ -108,7 +108,7 @@ export default function MainPreRegister() {
             <label className="flex gap-2 items-center text-xs"><input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="w-4 h-4 accent-white" /> Email me updates + release link</label>
             {error && <p className="text-xs text-center bg-red-500/80 rounded-xl py-2 px-3">{error}</p>}
             <button onClick={submit} disabled={busy} className="w-full bg-white text-black py-4 rounded-full font-black text-sm">{busy ? "Saving..." : "Pre-Register — I&apos;m In 🚀"}</button>
-            <p className="text-[11px] text-white/60 text-center">18+ only • Virtual only • No meetups • No spam, just launch link</p>
+            <p className="text-[11px] text-white/60 text-center">Virtual only • No meetups • Just the launch link</p>
           </div>
         )}
 
