@@ -13,6 +13,23 @@ const PACKS: Record<string, { amount: number; coins: number }> = {
   keys1100: { amount: 90000, coins: 1100 },
 };
 
+function parseMetadata(raw: any) {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+export async function GET() {
+  return NextResponse.json({ ok: true, webhook: "loomi-paystack" });
+}
+
 export async function POST(req: Request) {
   try {
     const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -30,22 +47,10 @@ export async function POST(req: Request) {
 
     const event = JSON.parse(raw);
     if (event.event !== "charge.success") return NextResponse.json({ ok: true });
-    if (!event.data?.reference) return NextResponse.json({ error: "No reference" }, { status: 400 });
+    if (!event.data?.reference) return NextResponse.json({ ok: true, ignored: "no-reference" });
 
     const reference = String(event.data.reference);
-    let metadata = event.data.metadata || {};
-    if (typeof metadata === "string") {
-      try {
-        metadata = JSON.parse(metadata);
-      } catch {
-        metadata = {};
-      }
-    }
-
-    const uid = metadata.uid ? String(metadata.uid) : "";
-    const packId = metadata.pack ? String(metadata.pack) : "";
-    const pack = PACKS[packId];
-    if (!uid || !pack) return NextResponse.json({ error: "No uid or pack" }, { status: 400 });
+    const eventMeta = parseMetadata(event.data.metadata);
 
     const verify = await fetch(
       `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
@@ -56,13 +61,24 @@ export async function POST(req: Request) {
     if (!v.status || !v.data || v.data.status !== "success") {
       return NextResponse.json({ error: "Not verified" }, { status: 400 });
     }
+
+    const verifiedMeta = parseMetadata(v.data.metadata);
+    const uid = String(verifiedMeta.uid || eventMeta.uid || "");
+    const packId = String(verifiedMeta.pack || eventMeta.pack || "");
+    const pack = PACKS[packId];
+
+    if (!uid || !pack) {
+      console.error("Webhook missing uid or pack", { reference, uid, packId });
+      return NextResponse.json({ ok: true, ignored: "no-uid-or-pack" });
+    }
     if (v.data.currency !== "ZAR" || Number(v.data.amount) !== pack.amount) {
-      return NextResponse.json({ error: "Amount does not match pack" }, { status: 400 });
+      console.error("Webhook amount mismatch", { reference, amount: v.data.amount, packId });
+      return NextResponse.json({ ok: true, ignored: "amount-mismatch" });
     }
 
     const db = getAdminDb();
     const topupRef = db.collection("loomi_topups").doc(reference);
-    const userRef = db.collection("loomi_users").doc(uid);
+    const userRefById = db.collection("loomi_users").doc(uid);
     let duplicate = false;
 
     await db.runTransaction(async (tx) => {
@@ -71,7 +87,18 @@ export async function POST(req: Request) {
         duplicate = true;
         return;
       }
-      tx.set(userRef, { keys: FieldValue.increment(pack.coins) }, { merge: true });
+
+      const userSnap = await tx.get(userRefById);
+      let userRef = userRefById;
+
+      // Old profiles may have random doc ID with uid field inside
+      if (!userSnap.exists) {
+        const q = db.collection("loomi_users").where("uid", "==", uid).limit(1);
+        const qs = await tx.get(q);
+        if (!qs.empty) userRef = qs.docs[0].ref;
+      }
+
+      tx.set(userRef, { uid, keys: FieldValue.increment(pack.coins) }, { merge: true });
       tx.set(topupRef, {
         uid,
         pack: packId,
