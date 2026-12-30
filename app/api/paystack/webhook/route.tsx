@@ -20,7 +20,7 @@ function parseMetadata(raw: any) {
 }
 
 export async function GET() {
-  return NextResponse.json({ ok: true, webhook: "loomi-paystack" });
+  return NextResponse.json({ ok: true, webhook: "loomi-paystack-rest-v2" });
 }
 
 export async function POST(req: Request) {
