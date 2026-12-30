@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
-import { auth, db } from "../../lib/firebase";
+import { auth, db } from "../lib/firebase";
 
 const PACKS = [
   { id: "keys100", coins: 100, price: 100, tag: "Starter" },
