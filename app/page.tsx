@@ -1,18 +1,17 @@
 // DEV BRANCH - LOOMI LIVE CLEAN FOR EVERYBODY
 // Paste into: app/buy-keys/page.tsx
 "use client";
-export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 
 const PACKS = [
-  { coins: 100, price: 100, tag: "Starter" },
-  { coins: 320, price: 280, tag: "Popular" },
-  { coins: 1100, price: 900, tag: "Best value" },
+  { id: "keys100", coins: 100, price: 100, tag: "Starter" },
+  { id: "keys320", coins: 320, price: 280, tag: "Popular" },
+  { id: "keys1100", coins: 1100, price: 900, tag: "Best value" },
 ];
 
 export default function BuyKeysPage() {
@@ -25,43 +24,64 @@ export default function BuyKeysPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    return onAuthStateChanged(auth, async (u) => {
+    let unsubDoc: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (u) => {
       setUser(u);
-      setLoading(false);
-      if (!u) return;
-      try {
-        const snap = await getDocs(
-          query(collection(db, "loomi_users"), where("uid", "==", u.uid))
-        );
-        if (!snap.empty) {
-          const data: any = snap.docs[0].data();
-          setUsername(data.username || "");
-          setKeys(data.keys || 0);
-        }
-      } catch {}
+      if (unsubDoc) unsubDoc();
+      if (!u) {
+        setLoading(false);
+        return;
+      }
+
+      const ref = doc(db, "loomi_users", u.uid);
+      unsubDoc = onSnapshot(
+        ref,
+        async (snap) => {
+          if (snap.exists()) {
+            const data: any = snap.data();
+            setUsername(data.username || "");
+            setKeys(Number(data.keys || 0));
+          } else {
+            try {
+              const q = await getDocs(
+                query(collection(db, "loomi_users"), where("uid", "==", u.uid))
+              );
+              if (!q.empty) {
+                const data: any = q.docs[0].data();
+                setUsername(data.username || "");
+                setKeys(Number(data.keys || 0));
+              }
+            } catch {}
+          }
+          setLoading(false);
+        },
+        () => setLoading(false)
+      );
     });
+
+    return () => {
+      unsubAuth();
+      if (unsubDoc) unsubDoc();
+    };
   }, []);
 
   const buy = async () => {
     setError("");
     if (!user) return setError("Log in first");
-    if (!username) return setError("Username not loaded yet. Refresh and try again.");
     if (buying) return;
 
     const pack = PACKS[selected];
     setBuying(true);
     try {
+      const token = await user.getIdToken();
       const res = await fetch("/api/paystack/initialize", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: user.email,
-          username,
-          coins: pack.coins,
-          amount: pack.price,
-          amountZar: pack.price,
-          currency: "ZAR",
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pack: pack.id }),
       });
       const data = await res.json().catch(() => ({}));
       const url =
@@ -117,7 +137,7 @@ export default function BuyKeysPage() {
           <div className="space-y-3">
             {PACKS.map((pack, i) => (
               <button
-                key={pack.coins}
+                key={pack.id}
                 onClick={() => setSelected(i)}
                 className={`w-full rounded-3xl p-4 flex items-center justify-between border text-left ${
                   selected === i
