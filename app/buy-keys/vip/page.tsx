@@ -13,7 +13,7 @@ import {
   runTransaction,
   where,
 } from "firebase/firestore";
-import { auth, db } from "../../lib/firebase";
+import { auth, db } from "../../../lib/firebase";
 
 const VIP_COST = 30;
 const VIP_DAYS = 30;
